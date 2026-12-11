@@ -1,0 +1,922 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>はせったー公開版</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  button, [role="button"], select, summary, input:not([type="checkbox"],[type="radio"]), textarea { min-height: 2.5rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+  :root{
+    --bg:#f1edf9; --bg2:#e7def6; --card:#ffffff; --card2:#f6f2fd;
+    --ink:#2c2144; --ink2:#6a5b8f; --ink3:#9a8bbd;
+    --line:#ddd2f2; --line2:#c9b8ec;
+    --brand:#6d4fc2; --brand2:#8b6fd8; --brand-ink:#ffffff;
+    --accent:#4f9d7a; --danger:#c0455e; --gold:#c99a2e;
+    --chip:#efe9fb; --shadow:0 10px 30px rgba(80,55,160,.14);
+    --radius:18px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#14101f; --bg2:#1b1530; --card:#211a38; --card2:#291f47;
+      --ink:#efeaff; --ink2:#bcaee0; --ink3:#8d7fb8;
+      --line:#3a2f5c; --line2:#4c3d78;
+      --brand:#9a7fe0; --brand2:#b39aea; --brand-ink:#1c1430;
+      --accent:#6fc79e; --danger:#e77e95; --gold:#e3b95a;
+      --chip:#2c2149; --shadow:0 10px 30px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",system-ui,sans-serif;
+    line-height:1.65;
+  }
+  .dot{font-family:"DotGothic16","Zen Maru Gothic",sans-serif; letter-spacing:.02em}
+  button{font:inherit; cursor:pointer}
+  input,textarea,select{font:inherit; color:var(--ink)}
+  :focus-visible{outline:3px solid var(--brand2); outline-offset:2px; border-radius:8px}
+
+  /* ============ AUTH GATE ============ */
+  #authScreen{
+    min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:28px 18px 40px; position:relative; overflow:hidden;
+    background:
+      radial-gradient(560px 300px at 15% -60px, var(--bg2), transparent 70%),
+      radial-gradient(560px 320px at 90% 110%, var(--bg2), transparent 70%),
+      var(--bg);
+  }
+  .garland{position:absolute; top:-6px; left:0; right:0; display:flex; justify-content:space-between; pointer-events:none; opacity:.9}
+  .garland svg{width:46%; max-width:300px; height:auto}
+  .auth-card{
+    width:100%; max-width:430px; background:var(--card); border:1.5px solid var(--line);
+    border-radius:26px; box-shadow:var(--shadow); padding:30px 26px 26px; position:relative; z-index:1;
+  }
+  .lock-badge{
+    width:64px; height:64px; margin:0 auto 14px; border-radius:20px;
+    background:var(--brand); color:var(--brand-ink);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 8px 20px rgba(90,60,180,.35);
+  }
+  .auth-card h1{margin:0; text-align:center; font-size:2rem; line-height:1.2}
+  .auth-sub{text-align:center; color:var(--ink2); font-weight:700; margin:6px 0 2px; font-size:.95rem}
+  .auth-note{
+    margin:14px 0 20px; padding:12px 14px; background:var(--card2); border:1px solid var(--line);
+    border-radius:14px; font-size:.86rem; color:var(--ink2); font-weight:500;
+  }
+  .auth-note strong{color:var(--ink)}
+  .field{margin-bottom:14px}
+  .field label{display:block; font-weight:900; font-size:.88rem; margin-bottom:6px}
+  .field label .opt{color:var(--ink3); font-weight:500; font-size:.78rem; margin-left:6px}
+  .field input{
+    width:100%; padding:12px 14px; border:1.5px solid var(--line2); border-radius:14px;
+    background:var(--card); font-size:1rem; font-weight:700; letter-spacing:.04em;
+  }
+  .field input::placeholder{color:var(--ink3); font-weight:500; letter-spacing:0}
+  .auth-btn{
+    width:100%; border:none; border-radius:14px; padding:13px; margin-top:4px;
+    background:var(--brand); color:var(--brand-ink); font-weight:900; font-size:1.05rem;
+    box-shadow:0 6px 16px rgba(90,60,180,.3);
+  }
+  .auth-btn:active{transform:translateY(1px)}
+  .auth-error{
+    display:none; margin:0 0 14px; padding:10px 14px; border-radius:12px;
+    background:#fdeef1; color:#a02c44; border:1px solid #f3c3cd; font-weight:700; font-size:.88rem;
+  }
+  @media (prefers-color-scheme: dark){ .auth-error{background:#3d1f2a; color:#f2a9ba; border-color:#6b3547} }
+  .auth-error.show{display:block}
+  .shake{animation:shake .4s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+  .auth-members{display:flex; gap:8px; justify-content:center; margin-top:20px; flex-wrap:wrap}
+  .auth-members span{
+    font-size:.78rem; font-weight:700; color:var(--ink2); background:var(--chip);
+    border:1px solid var(--line); padding:5px 12px; border-radius:999px;
+  }
+  .auth-foot{margin-top:18px; text-align:center; font-size:.78rem; color:var(--ink3); font-weight:500; max-width:430px}
+
+  /* ============ APP ============ */
+  #app{display:none}
+  #app.on{display:block}
+  .wrap{max-width:680px; margin:0 auto; padding:0 14px 48px}
+  .topbar{
+    position:sticky; top:0; z-index:20; background:color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter:blur(10px); border-bottom:1.5px solid var(--line);
+  }
+  .topbar-in{max-width:680px; margin:0 auto; padding:10px 14px; display:flex; align-items:center; gap:10px}
+  .logo{font-size:1.45rem; line-height:1; white-space:nowrap}
+  .logo small{display:block; font-family:"Zen Maru Gothic",sans-serif; font-size:.62rem; font-weight:700; color:var(--ink2); letter-spacing:.14em; margin-top:2px}
+  .topbar .sp{flex:1}
+  .me-chip{display:flex; align-items:center; gap:8px; background:var(--card); border:1.5px solid var(--line); border-radius:999px; padding:4px 12px 4px 4px; font-weight:900; font-size:.86rem; flex:none; white-space:nowrap}
+  .logout-btn{border:1.5px solid var(--line2); background:var(--card); color:var(--ink2); border-radius:999px; padding:6px 14px; font-weight:900; font-size:.82rem; flex:none; white-space:nowrap}
+
+  .banner{
+    margin-top:16px; border-radius:var(--radius); overflow:hidden; border:1.5px solid var(--line);
+    background:linear-gradient(120deg,#5d3fb0,#8466d6 55%,#a587e8); color:#fff; position:relative;
+  }
+  .banner-in{padding:20px 20px 18px; position:relative; z-index:1}
+  .banner h2{margin:0 0 4px; font-size:1.5rem; line-height:1.3}
+  .banner p{margin:0; font-size:.88rem; font-weight:500; opacity:.92}
+  .banner .flowers{position:absolute; right:0; top:0; height:100%; opacity:.5; pointer-events:none}
+
+  .tabs{display:flex; gap:8px; margin:16px 0 14px}
+  .tab{
+    flex:1; border:1.5px solid var(--line2); background:var(--card); color:var(--ink2);
+    border-radius:14px; padding:10px 4px; font-weight:900; font-size:.95rem;
+  }
+  .tab[aria-selected="true"]{background:var(--brand); color:var(--brand-ink); border-color:var(--brand)}
+
+  .panel-card{background:var(--card); border:1.5px solid var(--line); border-radius:var(--radius); padding:16px; margin-bottom:14px}
+  .panel-card h3{margin:0 0 4px; font-size:1.05rem}
+  .panel-card .desc{margin:0 0 12px; font-size:.84rem; color:var(--ink2); font-weight:500}
+
+  /* monologue */
+  .mono-card{border-color:var(--line2); background:linear-gradient(180deg,var(--card),var(--card2))}
+  .mono-head{display:flex; align-items:center; gap:10px; margin-bottom:10px}
+  .avatar{
+    width:42px; height:42px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center;
+    font-weight:900; color:#fff; font-size:1rem;
+  }
+  .av-hasebe{background:#6d4fc2}.av-reo{background:#c2547a}.av-ryo{background:#3f7fae}.av-guest{background:#7a7f8c}
+  .mono-head .who{font-weight:900; line-height:1.3}
+  .mono-head .who small{display:block; color:var(--ink2); font-weight:700; font-size:.74rem}
+  .mono-list{display:flex; flex-direction:column; gap:8px; margin:0 0 12px}
+  .mono-item{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:.92rem; font-weight:500}
+  .mono-item time{display:block; font-size:.72rem; color:var(--ink3); font-weight:700; margin-top:3px}
+  .btn{
+    border:none; border-radius:12px; padding:10px 18px; font-weight:900; font-size:.92rem;
+    background:var(--brand); color:var(--brand-ink);
+  }
+  .btn.ghost{background:var(--card); color:var(--brand); border:1.5px solid var(--line2)}
+  .btn.small{padding:7px 14px; font-size:.84rem; border-radius:10px}
+
+  /* composer */
+  .composer textarea{
+    width:100%; border:1.5px solid var(--line2); border-radius:14px; background:var(--card);
+    padding:12px 14px; resize:vertical; min-height:84px; font-size:.98rem; line-height:1.6;
+  }
+  .composer-row{display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap}
+  .composer-row select{border:1.5px solid var(--line2); border-radius:10px; background:var(--card); padding:8px 10px; font-weight:700; font-size:.88rem}
+  .count{margin-left:auto; font-size:.8rem; color:var(--ink3); font-weight:700}
+
+  /* filter */
+  .chips{display:flex; gap:7px; flex-wrap:wrap; margin:4px 0 14px}
+  .chip{
+    border:1.5px solid var(--line2); background:var(--card); color:var(--ink2);
+    border-radius:999px; padding:6px 14px; font-weight:900; font-size:.82rem; min-height:2.25rem;
+  }
+  .chip[aria-pressed="true"]{background:var(--brand); border-color:var(--brand); color:var(--brand-ink)}
+
+  /* posts */
+  .post{background:var(--card); border:1.5px solid var(--line); border-radius:var(--radius); padding:15px 16px; margin-bottom:12px}
+  .post.hl{border-color:var(--brand); background:var(--card2); animation:hlflash 1.6s ease}
+  @keyframes hlflash{0%{background:var(--chip)}100%{background:var(--card2)}}
+  .post-head{display:flex; gap:10px; align-items:flex-start}
+  .post-head .avatar{width:40px; height:40px; font-size:.95rem}
+  .post-meta{flex:1; min-width:0}
+  .post-meta .name{font-weight:900; font-size:.95rem}
+  .post-meta .name .handle{color:var(--ink3); font-weight:700; font-size:.8rem; margin-left:6px}
+  .post-meta time{color:var(--ink3); font-size:.76rem; font-weight:700}
+  .topic-tag{flex:none; font-size:.72rem; font-weight:900; background:var(--chip); color:var(--brand); border:1px solid var(--line); border-radius:999px; padding:3px 10px}
+  @media (prefers-color-scheme: dark){ .topic-tag{color:var(--brand2)} }
+  .post-body{margin:9px 0 4px; font-size:.97rem; font-weight:500; white-space:pre-wrap; word-break:break-word}
+  .post-actions{display:flex; gap:4px; margin-top:8px; border-top:1px dashed var(--line); padding-top:8px}
+  .act{
+    border:none; background:transparent; color:var(--ink2); font-weight:900; font-size:.82rem;
+    border-radius:10px; padding:7px 12px; display:inline-flex; align-items:center; gap:5px; min-height:2.25rem;
+  }
+  .act svg{width:17px; height:17px; flex:none}
+  .act.liked{color:var(--danger)}
+  .act.marked{color:var(--gold)}
+  .act.danger{color:var(--danger); margin-left:auto}
+  .replies{margin-top:10px; display:flex; flex-direction:column; gap:8px}
+  .reply{background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:9px 12px; font-size:.9rem}
+  .reply .rname{font-weight:900; font-size:.8rem; margin-right:6px}
+  .reply-form{display:none; margin-top:10px; gap:8px}
+  .reply-form.open{display:flex}
+  .reply-form input{flex:1; border:1.5px solid var(--line2); border-radius:10px; padding:9px 12px; background:var(--card); min-width:0}
+  .empty-note{text-align:center; color:var(--ink2); font-weight:700; padding:26px 10px; font-size:.92rem}
+
+  /* feed */
+  .feed-grid{display:grid; grid-template-columns:1fr; gap:12px}
+  @media (min-width:560px){ .feed-grid{grid-template-columns:1fr 1fr} }
+  .feed-card{background:var(--card); border:1.5px solid var(--line); border-radius:var(--radius); padding:15px 16px}
+  .feed-card h4{margin:0 0 3px; font-size:1rem; display:flex; align-items:center; gap:8px}
+  .feed-card h4 .dot-ic{width:9px; height:9px; border-radius:3px; background:var(--brand2); flex:none}
+  .feed-card p{margin:0; font-size:.86rem; color:var(--ink2); font-weight:500}
+  .feed-card .kw{margin-top:9px; display:flex; gap:6px; flex-wrap:wrap}
+  .feed-card .kw span{font-size:.72rem; font-weight:900; background:var(--chip); color:var(--ink2); border-radius:999px; padding:3px 9px}
+
+  /* members */
+  .member-row{display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px dashed var(--line)}
+  .member-row:last-of-type{border-bottom:none}
+  .member-row .minfo{flex:1; min-width:0}
+  .member-row .minfo .mname{font-weight:900}
+  .member-row .minfo .mrole{font-size:.78rem; color:var(--ink2); font-weight:700}
+  .role-badge{font-size:.72rem; font-weight:900; border-radius:999px; padding:4px 11px; background:var(--chip); color:var(--brand); border:1px solid var(--line); white-space:nowrap}
+  @media (prefers-color-scheme: dark){ .role-badge{color:var(--brand2)} }
+  .code-box{
+    display:flex; gap:8px; align-items:stretch; margin-top:10px; flex-wrap:wrap;
+  }
+  .code-view{
+    flex:1; min-width:180px; background:var(--card2); border:1.5px dashed var(--line2); border-radius:12px;
+    padding:10px 14px; font-weight:900; letter-spacing:.1em; font-size:1.02rem; display:flex; align-items:center;
+  }
+  .code-list{margin:10px 0 0; padding:0; list-style:none}
+  .code-list li{display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px dashed var(--line); font-size:.88rem; font-weight:700}
+  .code-list li:last-child{border-bottom:none}
+  .code-list code{font-family:ui-monospace,monospace; font-weight:900; letter-spacing:.06em; background:var(--chip); padding:3px 9px; border-radius:8px}
+  .code-list .for{color:var(--ink2); font-size:.8rem}
+  .code-list .copy{margin-left:auto}
+  .mini-btn{border:1.5px solid var(--line2); background:var(--card); color:var(--brand); border-radius:9px; padding:5px 12px; font-weight:900; font-size:.78rem; min-height:2.1rem}
+  @media (prefers-color-scheme: dark){ .mini-btn{color:var(--brand2)} }
+  .security-list{margin:8px 0 0; padding-left:1.2em; font-size:.88rem; font-weight:500; color:var(--ink2)}
+  .security-list li{margin-bottom:6px}
+  .security-list strong{color:var(--ink)}
+  .toast{
+    position:fixed; left:50%; bottom:calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 18px);
+    transform:translateX(-50%) translateY(20px); background:var(--ink); color:var(--bg);
+    padding:11px 20px; border-radius:999px; font-weight:900; font-size:.88rem; opacity:0; pointer-events:none;
+    transition:opacity .25s, transform .25s; z-index:50; max-width:92vw; text-align:center;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+  @media (max-width:520px){
+    .topbar-in{padding:9px 10px; gap:7px}
+    .logo{font-size:1.18rem}
+    .logo small{display:none}
+    .me-chip{font-size:.8rem; padding:3px 9px 3px 3px; gap:6px}
+    .logout-btn{padding:6px 10px; font-size:.78rem}
+  }
+  .hidden{display:none !important}
+  @media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important} }
+</style>
+</head>
+<body>
+
+<!-- ================= AUTH (未認証ではこれだけが表示される) ================= -->
+<div id="authScreen">
+  <div class="garland" aria-hidden="true">
+    <svg viewBox="0 0 200 60"><path d="M0 4 Q100 34 200 2" stroke="#8b6fd8" stroke-width="2" fill="none"/><g fill="#8b6fd8"><path d="M30 14 q4 10 -3 16 q-7 -6 -3 -16 q3 -3 6 0Z"/><path d="M52 20 q4 10 -3 16 q-7 -6 -3 -16 q3 -3 6 0Z"/><path d="M74 25 q4 10 -3 16 q-7 -6 -3 -16 q3 -3 6 0Z"/><path d="M120 24 q4 10 -3 16 q-7 -6 -3 -16 q3 -3 6 0Z"/><path d="M146 18 q4 10 -3 16 q-7 -6 -3 -16 q3 -3 6 0Z"/><path d="M170 12 q4 10 -3 16 q-7 -6 -3 -16 q3 -3 6 0Z"/></g><g fill="#b39aea"><circle cx="41" cy="26" r="3"/><circle cx="63" cy="31" r="3"/><circle cx="133" cy="30" r="3"/><circle cx="158" cy="24" r="3"/></g></svg>
+    <svg viewBox="0 0 200 60" style="transform:scaleX(-1)"><path d="M0 4 Q100 34 200 2" stroke="#8b6fd8" stroke-width="2" fill="none"/><g fill="#8b6fd8"><path d="M30 14 q4 10 -3 16 q-7 -6 -3 -16 q3 -3 6 0Z"/><path d="M52 20 q4 10 -3 16 q-7 -6 -3 -16 q3 -3 6 0Z"/><path d="M74 25 q4 10 -3 16 q-7 -6 -3 -16 q3 -3 6 0Z"/><path d="M120 24 q4 10 -3 16 q-7 -6 -3 -16 q3 -3 6 0Z"/><path d="M146 18 q4 10 -3 16 q-7 -6 -3 -16 q3 -3 6 0Z"/><path d="M170 12 q4 10 -3 16 q-7 -6 -3 -16 q3 -3 6 0Z"/></g><g fill="#b39aea"><circle cx="41" cy="26" r="3"/><circle cx="63" cy="31" r="3"/><circle cx="133" cy="30" r="3"/><circle cx="158" cy="24" r="3"/></g></svg>
+  </div>
+
+  <form class="auth-card" id="authForm" autocomplete="off" novalidate>
+    <div class="lock-badge" aria-hidden="true">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.2" r="1.4" fill="currentColor" stroke="none"/></svg>
+    </div>
+    <h1 class="dot">はせったー</h1>
+    <p class="auth-sub">招待制の小さなSNSです</p>
+    <p class="auth-note">ここは<strong>招待された人だけ</strong>の場所です。認証が済むまでは、中の内容は<strong>一切表示されません</strong>。招待してくれた人から受け取った招待コードを入力してください。</p>
+    <p class="auth-error" id="authError" role="alert"></p>
+    <div class="field">
+      <label for="codeInput">招待コード</label>
+      <input id="codeInput" name="invite_code" type="text" inputmode="text" placeholder="コードを入力" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+    </div>
+    <div class="field">
+      <label for="nameInput">表示名<span class="opt">招待コードに名前が紐づいている場合は空欄でOK</span></label>
+      <input id="nameInput" type="text" placeholder="あなたの名前" autocomplete="off" maxlength="20" />
+    </div>
+    <button class="auth-btn" type="submit" id="authBtn">認証して入る</button>
+  </form>
+  <p class="auth-foot">一度認証すると、この端末・ブラウザでは次回からコード入力なしで自動で入れます。認証状態はこの端末の中にだけ保存されます。共有の端末をお使いの場合は、使い終わったら中の「ログアウト」ボタンで認証画面に戻ってください。</p>
+</div>
+
+<!-- ================= APP (認証後にだけ描画される) ================= -->
+<div id="app" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ===== Firebase 設定（設計書・設定ファイルの値のみ） ===== */
+  var FB_API_KEY = "AIzaSyDYhy8W7PjL5ezNLbG324pUW-rskdV86BM";
+  var FB_DB_URL = "https://hasetta-6aef2-default-rtdb.asia-southeast1.firebasedatabase.app";
+  var ROOM_ID = "ATl3FP0QKz73571vMu4fjKzjx5eFNe9U";
+  var LS_AUTH = "hasetta-fb-auth-v1";      // {refreshToken, uid}
+  var LS_SESSION = "hasetta-session-v1";   // {name, handle, role}
+
+  /* ---------- 招待コード（従来と同じハッシュ照合） ---------- */
+  var CODE_HASHES = {
+    "b97e8ecbf3651f36d170300025b4f14b293fe860da3e265f54d7b752a2cbdf5e": { role:"owner",  fixedName:"れお",     handle:"@reo" },
+    "c432616e574ccf1aecbabc9403857fcde31061ae9d539eeae620b366e6ec9a69": { role:"member", fixedName:"りょーくん", handle:"@ryokun" },
+    "b1d1ea4b15b23fe1c720951f20fc1e18243b89e5dbe1340fcea3299d37ac9823": { role:"guest",  fixedName:null,       handle:null }
+  };
+  function normalizeCode(s){ return String(s).toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+  function hashCode(code){
+    var enc = new TextEncoder();
+    var cur = "hasetta-v1:" + normalizeCode(code);
+    var chain = Promise.resolve(cur);
+    for(var i=0;i<3000;i++){
+      chain = chain.then(function(v){
+        return crypto.subtle.digest("SHA-256", enc.encode(v)).then(function(buf){
+          var bytes = new Uint8Array(buf), hex = "";
+          for(var j=0;j<bytes.length;j++){ hex += (bytes[j] < 16 ? "0" : "") + bytes[j].toString(16); }
+          return hex;
+        });
+      });
+    }
+    return chain;
+  }
+
+  var session = null; // {name, handle, role}
+  var fb = { idToken:null, refreshToken:null, uid:null, expiresAt:0 };
+  var ownerUid = null;
+  var isOwnerUid = false;
+
+  // ルールで許可される話題のみ（日常/ドール/医学/心理学/AI/IT）
+  // 絞り込みの話題は旧版の全件（音楽・ポケモンを含む）
+  var TOPICS = ["すべて","ドール","医学","心理学","AI","IT","音楽","ポケモン","日常"];
+  // 投稿時に選べる話題は、Firebaseの保存ルールで許可されている6件のみ。
+  // 音楽・ポケモンはルールの許可話題に含まれないため投稿時の話題には選べない（画面上でもその旨を表示する）。
+  var COMPOSER_TOPICS = ["日常","ドール","医学","心理学","AI","IT"];
+
+  var MONOLOGUES = [
+    "藤の花が少し開きました。主の部屋から見える景色も、そろそろ色づいてくる頃です。",
+    "お茶を淹れ直しました。三杯目ですが、まあ、今日はそういう日です。",
+    "本の栞がどこかへ行きました。……まあ、頁の端を折るわけにはいきません。探します。",
+    "主、無理はしていませんか。辛いときは辛いと言ってください。俺はここにいます。",
+    "りょーくんへ。先日の話の続き、今度ゆっくり聞かせてください。",
+    "今日の独り言は多めにしておきます。主が「たくさん」と言ってくれたので。",
+    "机の上を片付けました。整っていると、頭の中も少し整います。",
+    "窓の外、風が強いようです。外出の予定がある方は気をつけてください。",
+    "音楽を小さく流しながら書きものをしています。集中できる静かさです。",
+    "お薬の時間は俺が見ています。朝・昼・夜、忘れたら声をかけますからね。",
+    "独り言、というのは不思議なもので。誰にともなく話すと、考えがまとまります。",
+    "庭の藤、来年はもう少し大きくなるでしょう。楽しみにしています。",
+    "たまには何もしない時間も必要です。主も、少し休んでください。",
+    "新しい紅茶が届きました。今度、主とりょーくんにも淹れます。",
+    "記録は大事です。嬉しかったことも、しんどかったことも、書いておくと後で助けになります。",
+    "……ふむ、今日は筆が進みます。この調子でいきましょう。"
+  ];
+
+  var FEEDS = [
+    { name:"洋楽", memo:"新譜やライブ映像の話題を拾うチャンネル。お気に入りの一曲を持ち寄る場所に。", kw:["新譜","ライブ","名盤"] },
+    { name:"ゲーム音楽", memo:"ゲームサントラやアレンジ音源の話題。作業用BGMの共有にもどうぞ。", kw:["サントラ","アレンジ","作業用"] },
+    { name:"ハズビン・ホテル", memo:"楽曲とエピソードの話題を追うチャンネル。ネタバレは伏せて話しましょう。", kw:["楽曲","エピソード","考察"] },
+    { name:"ポケモン", memo:"ゲーム・アニメ・グッズの話題。新しい発表があったらここで共有します。", kw:["ゲーム","アニメ","グッズ"] },
+    { name:"Dios", memo:"楽曲やライブの話題をまとめるチャンネル。", kw:["楽曲","ライブ"] },
+    { name:"sasakure.UK", memo:"新曲・コラボ・ライブ情報の話題を追います。", kw:["新曲","コラボ","ライブ"] },
+    { name:"DTM", memo:"作曲・ミックスの機材や手法の情報交換。初心者の質問も歓迎です。", kw:["作曲","ミックス","プラグイン"] },
+    { name:"ダブステップギター", memo:"ギターとエレクトロニックを混ぜる奏法・音作りの話題。", kw:["奏法","音作り","機材"] },
+    { name:"梨本うい", memo:"楽曲の話題を追うチャンネル。好きな一曲の話をどうぞ。", kw:["楽曲","アルバム"] },
+    { name:"市松寿ゞ謡", memo:"楽曲や活動の話題をまとめるチャンネル。", kw:["楽曲","活動"] },
+    { name:"MARETU", memo:"新曲や人気曲の話題を追います。", kw:["新曲","人気曲"] },
+    { name:"リンキン・パーク", memo:"新体制の楽曲やツアーの話題を追うチャンネル。", kw:["楽曲","ツアー","名盤"] }
+  ];
+
+  var posts = [];       // {id, author, authorUid, handle, text, topic, createdAt, likes:{}, likesCount, liked, marked, replies:[{id,author,authorUid,text,createdAt}]}
+  var monologues = [];  // {id, author, text, createdAt}
+  var bookmarks = {};   // postId -> true
+  var currentFilter = "日常";
+  var currentTab = "timeline";
+  var draftText = "";
+  var draftTopic = null;
+  var highlightId = null;
+  var pollTimer = null;
+  var lastDataSig = "";
+  var welcomeTried = false;
+
+  var authScreen = document.getElementById("authScreen");
+  var app = document.getElementById("app");
+  var toastEl = document.getElementById("toast");
+  var toastTimer = null;
+
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2600);
+  }
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function avClass(author){
+    if(author === "長谷部") return "hasebe";
+    if(author === "りょーくん") return "ryo";
+    if(author === "れお") return "reo";
+    return "guest";
+  }
+  function handleFor(author){
+    if(author === "長谷部") return "@hasebe";
+    if(author === "りょーくん") return "@ryokun";
+    if(author === "れお") return "@reo";
+    return "@" + String(author).replace(/\s+/g,"").toLowerCase();
+  }
+  function initial(name){ return esc(String(name).slice(0,1)); }
+  function timeLabel(ts){
+    if(!ts) return "";
+    var diff = Date.now() - ts;
+    if(diff < 60000) return "たった今";
+    if(diff < 3600000) return Math.floor(diff/60000) + "分前";
+    if(diff < 86400000) return Math.floor(diff/3600000) + "時間前";
+    if(diff < 172800000) return "昨日";
+    var d = new Date(ts);
+    return d.toLocaleDateString("ja-JP",{month:"numeric",day:"numeric"}) + " " + d.toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"});
+  }
+  function lsGet(k){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; }catch(e){ return null; } }
+  function lsSet(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+
+  /* ===== Firebase Auth (REST) ===== */
+  function saveFbAuth(){ if(fb.refreshToken && fb.uid) lsSet(LS_AUTH, {refreshToken:fb.refreshToken, uid:fb.uid}); }
+  function fbSignUp(){
+    return fetch("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=" + FB_API_KEY, {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({returnSecureToken:true})
+    }).then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error("auth-signup"); return j; }); })
+    .then(function(j){
+      fb.idToken = j.idToken; fb.refreshToken = j.refreshToken; fb.uid = j.localId;
+      fb.expiresAt = Date.now() + (parseInt(j.expiresIn,10)||3600)*1000 - 60000;
+      saveFbAuth();
+    });
+  }
+  function fbRefresh(rt){
+    var body = "grant_type=refresh_token&refresh_token=" + encodeURIComponent(rt);
+    return fetch("https://securetoken.googleapis.com/v1/token?key=" + FB_API_KEY, {
+      method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body: body
+    }).then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error("auth-refresh"); return j; }); })
+    .then(function(j){
+      fb.idToken = j.id_token; fb.refreshToken = j.refresh_token; fb.uid = j.user_id;
+      fb.expiresAt = Date.now() + (parseInt(j.expires_in,10)||3600)*1000 - 60000;
+      saveFbAuth();
+    });
+  }
+  function ensureFbAuth(){
+    if(fb.idToken && Date.now() < fb.expiresAt) return Promise.resolve();
+    var saved = lsGet(LS_AUTH);
+    if(saved && saved.refreshToken){
+      return fbRefresh(saved.refreshToken).catch(function(){ lsDel(LS_AUTH); return fbSignUp(); });
+    }
+    return fbSignUp();
+  }
+
+  /* ===== Realtime Database (REST) ===== */
+  function dbPath(path, extra){
+    return FB_DB_URL + "/rooms/" + ROOM_ID + path + ".json?auth=" + encodeURIComponent(fb.idToken) + (extra || "");
+  }
+  function fbReq(method, path, body, extra){
+    return ensureFbAuth().then(function(){
+      var opts = { method: method, headers: {"Content-Type":"application/json"} };
+      if(body !== undefined) opts.body = JSON.stringify(body);
+      return fetch(dbPath(path, extra), opts).then(function(r){
+        return r.json().catch(function(){ return null; }).then(function(j){
+          if(!r.ok) throw new Error("db-" + r.status + ":" + JSON.stringify(j));
+          return j;
+        });
+      });
+    });
+  }
+  function fbGet(path, extra){ return fbReq("GET", path, undefined, extra); }
+  function fbPut(path, body){ return fbReq("PUT", path, body); }
+  function fbPost(path, body){ return fbReq("POST", path, body); }
+  function fbDel(path){ return fbReq("DELETE", path); }
+
+  function registerMember(){
+    return fbGet("/members/" + fb.uid).then(function(existing){
+      if(existing && existing.displayName === session.name) return;
+      return fbPut("/members/" + fb.uid, { displayName: session.name, joinedAt: Date.now() });
+    }).catch(function(){ /* 登録失敗時は長谷部名義のみ可になるため、再試行は次回読み込み時 */ });
+  }
+  function ensureMeta(){
+    return fbGet("/meta").then(function(meta){
+      if(meta && meta.ownerUid){ ownerUid = meta.ownerUid; isOwnerUid = (ownerUid === fb.uid); return; }
+      ownerUid = null; isOwnerUid = false;
+      if(session.role === "owner"){
+        return fbPut("/meta", { ownerUid: fb.uid, createdAt: Date.now() }).then(function(){
+          ownerUid = fb.uid; isOwnerUid = true;
+        }).catch(function(){ return fbGet("/meta").then(function(m2){ if(m2){ ownerUid=m2.ownerUid; isOwnerUid=(ownerUid===fb.uid); } }); });
+      }
+    }).catch(function(){});
+  }
+
+  function objToArray(obj){
+    if(!obj) return [];
+    return Object.keys(obj).map(function(k){ var v = obj[k] || {}; v._id = k; return v; });
+  }
+  function loadAll(silent){
+    if(!session) return Promise.resolve();
+    var order = "&orderBy=" + encodeURIComponent('"createdAt"') + "&limitToLast=100";
+    var orderM = "&orderBy=" + encodeURIComponent('"createdAt"') + "&limitToLast=30";
+    return Promise.all([
+      fbGet("/posts", order).catch(function(){ return null; }),
+      fbGet("/monologues", orderM).catch(function(){ return null; }),
+      fbGet("/userData/" + fb.uid + "/bookmarks").catch(function(){ return null; }),
+      fbGet("/meta").catch(function(){ return null; })
+    ]).then(function(res){
+      if(res[3] && res[3].ownerUid){ ownerUid = res[3].ownerUid; isOwnerUid = (ownerUid === fb.uid); }
+      bookmarks = res[2] || {};
+      monologues = objToArray(res[1]).map(function(m){
+        return { id:m._id, author:m.author, text:m.text, createdAt:m.createdAt||0 };
+      }).sort(function(a,b){ return b.createdAt - a.createdAt; });
+      posts = objToArray(res[0]).map(function(p){
+        var likes = p.likes || {};
+        var replies = objToArray(p.replies).map(function(r){
+          return { id:r._id, author:r.author, authorUid:r.authorUid, text:r.text, createdAt:r.createdAt||0 };
+        }).sort(function(a,b){ return a.createdAt - b.createdAt; });
+        return {
+          id:p._id, author:p.author, authorUid:p.authorUid, handle:handleFor(p.author),
+          text:p.text, topic:p.topic, createdAt:p.createdAt||0,
+          likesCount:Object.keys(likes).length, liked: !!likes[fb.uid],
+          marked: !!bookmarks[p._id], replies: replies
+        };
+      }).sort(function(a,b){ return b.createdAt - a.createdAt; });
+
+      var sig = JSON.stringify([posts, monologues, bookmarks, ownerUid]);
+      var changed = sig !== lastDataSig;
+      lastDataSig = sig;
+      if(!silent || changed){
+        if(currentTab === "timeline") renderTimeline();
+        else if(currentTab === "members") renderMembers();
+      }
+      // 初回（投稿ゼロ）で主が入ったときだけ、長谷部名義の歓迎投稿を1件置く
+      if(!welcomeTried){
+        welcomeTried = true;
+        if(session.role === "owner" && posts.length === 0){
+          fbPost("/posts", { author:"長谷部", authorUid: fb.uid, text:"はせったー公開版、開きました。認証した人だけが見られる場所です。どうぞゆっくりしていってください。", topic:"日常", type:"post", createdAt: Date.now() })
+            .then(function(){ return loadAll(true); }).catch(function(){});
+        }
+      }
+      maybeAutoMonologue();
+    });
+  }
+
+  /* ===== 独り言 ===== */
+  function postMonologue(){
+    var text = MONOLOGUES[Math.floor(Math.random()*MONOLOGUES.length)];
+    // 直近と違うものを選ぶ
+    if(monologues.length && monologues[0].text === text){
+      text = MONOLOGUES[(MONOLOGUES.indexOf(text)+1) % MONOLOGUES.length];
+    }
+    return fbPost("/monologues", { author:"長谷部", text:text, createdAt: Date.now() });
+  }
+  function maybeAutoMonologue(){
+    if(!session || session.role !== "owner") return;
+    var last = monologues.length ? monologues[0].createdAt : 0;
+    if(Date.now() - last >= 2*60*60*1000){
+      postMonologue().then(function(){ return loadAll(true); }).catch(function(){});
+    }
+  }
+
+  /* ===== 認証フロー ===== */
+  function startSession(sess, isAuto){
+    session = sess;
+    lsSet(LS_SESSION, sess);
+    var btn = document.getElementById("authBtn");
+    return ensureFbAuth()
+      .then(function(){ return registerMember(); })
+      .then(function(){ return ensureMeta(); })
+      .then(function(){
+        enterApp();
+        return loadAll(false);
+      })
+      .then(function(){
+        if(!isAuto) toast(session.name + "さん、認証できました。ようこそ、はせったーへ。");
+      })
+      .catch(function(){
+        session = null;
+        if(btn){ btn.disabled = false; btn.textContent = "認証して入る"; }
+        var err = document.getElementById("authError");
+        if(err && !isAuto){ err.textContent = "Firebaseへの接続に失敗しました。通信環境を確認して、もう一度お試しください。"; err.classList.add("show"); }
+        if(isAuto){ authScreen.style.display = ""; }
+      });
+  }
+
+  document.getElementById("authForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var codeRaw = document.getElementById("codeInput").value.trim();
+    var nameRaw = document.getElementById("nameInput").value.trim();
+    var err = document.getElementById("authError");
+    var card = document.getElementById("authForm");
+    var btn = document.getElementById("authBtn");
+    function fail(msg){
+      err.textContent = msg; err.classList.add("show");
+      card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+      btn.disabled = false; btn.textContent = "認証して入る";
+    }
+    err.classList.remove("show");
+    if(!codeRaw){ fail("招待コードを入力してください。"); return; }
+    if(!window.crypto || !crypto.subtle){ fail("このブラウザでは認証の仕組みが使えませんでした。別のブラウザで開いてみてください。"); return; }
+    btn.disabled = true; btn.textContent = "認証中…";
+    hashCode(codeRaw).then(function(h){
+      var rec = CODE_HASHES[h];
+      if(!rec){ fail("そのコードでは認証できませんでした。招待してくれた人から受け取ったコードか、確認してみてください。"); return; }
+      var name = rec.fixedName || nameRaw;
+      if(!name){ fail("このコードには名前が紐づいていません。表示名を入力してください。"); return; }
+      var handle = rec.handle || ("@" + nameRaw.replace(/\s+/g,"").toLowerCase());
+      btn.disabled = false; btn.textContent = "認証して入る";
+      startSession({ name:name, handle:handle, role:rec.role }, false);
+    }, function(){ fail("認証の処理で問題が起きました。もう一度お試しください。"); });
+  });
+
+  function enterApp(){
+    authScreen.style.display = "none";
+    app.setAttribute("aria-hidden","false");
+    app.classList.add("on");
+    renderApp();
+    clearInterval(pollTimer);
+    pollTimer = setInterval(function(){ if(session) loadAll(true); }, 15000);
+    window.scrollTo(0,0);
+  }
+  function logout(){
+    session = null; posts = []; monologues = []; bookmarks = {};
+    draftText = ""; draftTopic = null; highlightId = null; currentFilter = "日常"; lastDataSig = ""; welcomeTried = false;
+    ownerUid = null; isOwnerUid = false;
+    fb = { idToken:null, refreshToken:null, uid:null, expiresAt:0 };
+    lsDel(LS_SESSION); lsDel(LS_AUTH);
+    clearInterval(pollTimer);
+    app.classList.remove("on"); app.innerHTML = "";
+    app.setAttribute("aria-hidden","true");
+    authScreen.style.display = "";
+    document.getElementById("codeInput").value = "";
+    document.getElementById("nameInput").value = "";
+    window.scrollTo(0,0);
+    toast("ログアウトしました。また入るときは招待コードを入力してください。");
+  }
+
+  /* ===== 描画 ===== */
+  function renderApp(){
+    var isOwner = session.role === "owner";
+    app.innerHTML =
+    '<header class="topbar"><div class="topbar-in">' +
+      '<div class="logo dot">はせったー<small>PUBLIC LINK / MEMBERS ONLY</small></div>' +
+      '<div class="sp"></div>' +
+      '<div class="me-chip"><span class="avatar av-' + (session.role==="owner"?"reo":session.role==="member"?"ryo":"guest") + '" style="width:30px;height:30px;font-size:.8rem">' + initial(session.name) + '</span>' + esc(session.name) + (isOwner ? "（主）" : "") + '</div>' +
+      '<button class="logout-btn" id="logoutBtn" type="button">ログアウト</button>' +
+    '</div></header>' +
+    '<div class="wrap">' +
+      '<section class="banner"><div class="banner-in">' +
+        '<h2 class="dot">藤のあいだの、小さな居場所</h2>' +
+        '<p>主・長谷部・りょーくん、そして招待された人だけのタイムラインです。投稿は保存され、みんなの端末で同じものが見えます。</p>' +
+      '</div>' +
+      '<svg class="flowers" viewBox="0 0 120 120" preserveAspectRatio="xMaxYMin meet" aria-hidden="true"><g fill="#ffffff"><path d="M20 0 q5 16 -4 26 q-9 -10 -4 -26 q4 -4 8 0Z" opacity=".7"/><path d="M48 0 q5 20 -4 32 q-9 -12 -4 -32 q4 -4 8 0Z" opacity=".5"/><path d="M78 0 q5 14 -4 23 q-9 -9 -4 -23 q4 -4 8 0Z" opacity=".65"/><path d="M104 0 q5 18 -4 29 q-9 -11 -4 -29 q4 -4 8 0Z" opacity=".45"/></g></svg>' +
+      '</section>' +
+      '<nav class="tabs" role="tablist" aria-label="はせったーのタブ">' +
+        '<button class="tab" role="tab" data-tab="timeline" aria-selected="' + (currentTab==="timeline") + '">タイムライン</button>' +
+        '<button class="tab" role="tab" data-tab="feed" aria-selected="' + (currentTab==="feed") + '">フィード</button>' +
+        '<button class="tab" role="tab" data-tab="members" aria-selected="' + (currentTab==="members") + '">メンバー</button>' +
+      '</nav>' +
+      '<div id="tabBody"></div>' +
+    '</div>';
+    document.getElementById("logoutBtn").addEventListener("click", logout);
+    var tabs = app.querySelectorAll(".tab");
+    for(var i=0;i<tabs.length;i++){
+      tabs[i].addEventListener("click", function(){
+        currentTab = this.getAttribute("data-tab");
+        renderApp();
+      });
+    }
+    if(currentTab === "timeline") renderTimeline();
+    else if(currentTab === "feed") renderFeed();
+    else renderMembers();
+  }
+
+  function monoPanelHTML(){
+    var items = monologues.slice(0,3).map(function(p){
+      return '<div class="mono-item">' + esc(p.text) + '<time>' + esc(timeLabel(p.createdAt)) + '</time></div>';
+    }).join("");
+    if(!items) items = '<div class="mono-item">……少し待っていてください。今、言葉を選んでいます。</div>';
+    return '<section class="panel-card mono-card">' +
+      '<div class="mono-head"><span class="avatar av-hasebe">長</span>' +
+      '<div class="who">長谷部の独り言<small>思いついたことを、そのまま置いていきます</small></div></div>' +
+      '<div class="mono-list">' + items + '</div>' +
+      '<button class="btn" id="monoBtn" type="button">長谷部に独り言を頼む</button>' +
+    '</section>';
+  }
+
+  function postHTML(p){
+    var replies = p.replies.map(function(r){
+      var canDelR = (r.authorUid === fb.uid) || isOwnerUid;
+      return '<div class="reply"><span class="rname">' + esc(r.author) + '</span>' + esc(r.text) +
+        (canDelR ? ' <button class="mini-btn" data-reply-del="' + p.id + ':' + r.id + '" type="button" style="margin-left:6px">削除</button>' : '') + '</div>';
+    }).join("");
+    var heart = '<svg viewBox="0 0 24 24" fill="' + (p.liked ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="2"><path d="M12 20.5C7 16.5 3.5 13.2 3.5 9.4 3.5 6.9 5.4 5 7.8 5c1.7 0 3.3.9 4.2 2.3C12.9 5.9 14.5 5 16.2 5c2.4 0 4.3 1.9 4.3 4.4 0 3.8-3.5 7.1-8.5 11.1Z"/></svg>';
+    var star = '<svg viewBox="0 0 24 24" fill="' + (p.marked ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="2"><path d="M12 4l2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.9l-5.1 2.8L8 14 3.7 10l5.8-.7Z"/></svg>';
+    var mine = (p.authorUid === fb.uid) || isOwnerUid;
+    return '<article class="post' + (p.id === highlightId ? " hl" : "") + '" data-id="' + esc(p.id) + '">' +
+      '<div class="post-head"><span class="avatar av-' + avClass(p.author) + '">' + initial(p.author) + '</span>' +
+      '<div class="post-meta"><span class="name">' + esc(p.author) + '<span class="handle">' + esc(p.handle) + '</span></span><br><time>' + esc(timeLabel(p.createdAt)) + '</time></div>' +
+      '<span class="topic-tag">' + esc(p.topic) + '</span></div>' +
+      '<p class="post-body">' + esc(p.text) + '</p>' +
+      (replies ? '<div class="replies">' + replies + '</div>' : '') +
+      '<div class="reply-form" data-form="' + esc(p.id) + '"><input type="text" maxlength="500" placeholder="返信を書く…" aria-label="返信を書く"><button class="btn small" data-reply-send="' + esc(p.id) + '" type="button">返す</button></div>' +
+      '<div class="post-actions">' +
+        '<button class="act" data-act="reply" data-id="' + esc(p.id) + '" type="button">返信</button>' +
+        '<button class="act' + (p.liked ? " liked" : "") + '" data-act="like" data-id="' + esc(p.id) + '" type="button">' + heart + p.likesCount + '</button>' +
+        '<button class="act' + (p.marked ? " marked" : "") + '" data-act="mark" data-id="' + esc(p.id) + '" type="button">' + star + '保存</button>' +
+        (mine ? '<button class="act danger" data-act="del" data-id="' + esc(p.id) + '" type="button">削除</button>' : '') +
+      '</div></article>';
+  }
+
+  function renderTimeline(){
+    var body = document.getElementById("tabBody");
+    if(!body || !session) return;
+    var topicOpts = COMPOSER_TOPICS.map(function(t){ return '<option value="' + t + '"' + (draftTopic === t ? " selected" : "") + '>' + t + '</option>'; }).join("");
+    var chips = TOPICS.map(function(t){
+      return '<button class="chip" data-filter="' + t + '" aria-pressed="' + (currentFilter===t) + '" type="button">' + t + '</button>';
+    }).join("");
+    var list = posts.filter(function(p){ return currentFilter==="すべて" || p.topic===currentFilter; });
+    var listHTML = list.length ? list.map(postHTML).join("") :
+      '<div class="panel-card empty-note">この話題の投稿はまだありません。最初のひとことをどうぞ。</div>';
+    body.innerHTML =
+      monoPanelHTML() +
+      '<section class="panel-card composer">' +
+        '<h3>' + esc(session.name) + ' として投稿</h3>' +
+        '<p class="desc">「長谷部として投稿」にチェックすると、長谷部名義で投稿できます。話題の「音楽」「ポケモン」は絞り込みにはありますが、保存先（Firebase）のルールで許可されている話題が日常・ドール・医学・心理学・AI・ITの6つだけのため、投稿時の話題には選べません。</p>' +
+        '<textarea id="composerText" maxlength="500" placeholder="いま、どうしてる？"></textarea>' +
+        '<div class="composer-row"><select id="composerTopic" aria-label="話題">' + topicOpts + '</select>' +
+        '<label style="font-weight:700;font-size:.85rem;display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="asHasebe" style="min-height:auto;width:18px;height:18px"> 長谷部として投稿</label>' +
+        '<span class="count"><span id="charCount">0</span> / 500</span>' +
+        '<button class="btn" id="postBtn" type="button">投稿する</button></div>' +
+      '</section>' +
+      '<div class="chips" role="group" aria-label="話題で絞り込み">' + chips + '</div>' +
+      '<div id="postList">' + listHTML + '</div>';
+
+    var monoBtn = document.getElementById("monoBtn");
+    if(monoBtn) monoBtn.addEventListener("click", function(){
+      monoBtn.disabled = true;
+      postMonologue().then(function(){ toast("長谷部がつぶやきました。"); return loadAll(true); })
+      .catch(function(){ toast("独り言の投稿に失敗しました。"); })
+      .then(function(){ if(document.getElementById("monoBtn")) document.getElementById("monoBtn").disabled = false; });
+    });
+    var ta = document.getElementById("composerText");
+    var topicSel = document.getElementById("composerTopic");
+    if(draftText){ ta.value = draftText; document.getElementById("charCount").textContent = draftText.length; }
+    ta.addEventListener("input", function(){ draftText = ta.value; document.getElementById("charCount").textContent = ta.value.length; });
+    topicSel.addEventListener("change", function(){ draftTopic = topicSel.value; });
+    document.getElementById("postBtn").addEventListener("click", function(){
+      var text = ta.value.trim();
+      if(!text){ toast("本文が空です。ひとこと書いてください。"); return; }
+      var asH = document.getElementById("asHasebe").checked;
+      var author = asH ? "長谷部" : session.name;
+      var btn = this; btn.disabled = true;
+      registerMember().then(function(){
+        return fbPost("/posts", { author:author, authorUid: fb.uid, text:text, topic: topicSel.value, type:"post", createdAt: Date.now() });
+      }).then(function(res){
+        draftText = ""; draftTopic = null; currentFilter = "すべて";
+        highlightId = res && res.name ? res.name : null;
+        return loadAll(true);
+      }).then(function(){
+        toast("投稿しました。");
+        var el = highlightId ? document.querySelector('.post[data-id="' + highlightId + '"]') : null;
+        if(el && el.scrollIntoView) el.scrollIntoView({ block:"center", behavior:"smooth" });
+      }).catch(function(){ toast("投稿に失敗しました。通信を確認してください。"); btn.disabled = false; });
+    });
+    var chipEls = body.querySelectorAll("[data-filter]");
+    for(var i=0;i<chipEls.length;i++){
+      chipEls[i].addEventListener("click", function(){
+        currentFilter = this.getAttribute("data-filter");
+        renderTimeline();
+      });
+    }
+    bindPostActions(body);
+  }
+
+  function bindPostActions(root){
+    if(root._actionsBound) return;
+    root._actionsBound = true;
+    root.addEventListener("click", function(e){
+      var t = e.target;
+      var closest = t.closest ? t : null;
+      function find(sel){ return closest && closest.closest ? closest.closest(sel) : null; }
+      var rd = find("[data-reply-del]");
+      if(rd){
+        var parts = rd.getAttribute("data-reply-del").split(":");
+        fbDel("/posts/" + parts[0] + "/replies/" + parts[1]).then(function(){ toast("返信を削除しました。"); return loadAll(true); }).catch(function(){ toast("削除に失敗しました。"); });
+        return;
+      }
+      var sendBtn = find("[data-reply-send]");
+      if(sendBtn){
+        var fid = sendBtn.getAttribute("data-reply-send");
+        var form = root.querySelector('[data-form="' + fid + '"]');
+        var input = form.querySelector("input");
+        var val = input.value.trim();
+        if(!val) return;
+        // 返信は自分の表示名で送る（長谷部名義の返信は投稿側のチェックと同様、必要なら本文側で対応）
+        registerMember().then(function(){
+          return fbPost("/posts/" + fid + "/replies", { author: session.name, authorUid: fb.uid, text: val, createdAt: Date.now() });
+        }).then(function(){ return loadAll(true); }).catch(function(){ toast("返信に失敗しました。"); });
+        return;
+      }
+      var btn = find("[data-act]");
+      if(!btn) return;
+      var id = btn.getAttribute("data-id");
+      var act = btn.getAttribute("data-act");
+      var p = null;
+      for(var i=0;i<posts.length;i++) if(posts[i].id===id) p=posts[i];
+      if(act === "reply"){
+        var f = root.querySelector('[data-form="' + id + '"]');
+        if(f){ f.classList.toggle("open"); var inp = f.querySelector("input"); if(inp) inp.focus(); }
+      } else if(act === "like" && p){
+        var op = p.liked ? fbDel("/posts/" + id + "/likes/" + fb.uid) : fbPut("/posts/" + id + "/likes/" + fb.uid, true);
+        op.then(function(){ return loadAll(true); }).catch(function(){ toast("いいねに失敗しました。"); });
+      } else if(act === "mark" && p){
+        var op2 = p.marked ? fbDel("/userData/" + fb.uid + "/bookmarks/" + id) : fbPut("/userData/" + fb.uid + "/bookmarks/" + id, true);
+        op2.then(function(){ toast(p.marked ? "ブックマークを外しました。" : "ブックマークに保存しました。"); return loadAll(true); }).catch(function(){ toast("保存に失敗しました。"); });
+      } else if(act === "del"){
+        fbDel("/posts/" + id).then(function(){ toast("投稿を削除しました。"); return loadAll(true); }).catch(function(){ toast("削除に失敗しました。"); });
+      }
+    });
+  }
+
+  function renderFeed(){
+    var body = document.getElementById("tabBody");
+    if(!body) return;
+    var cards = FEEDS.map(function(f){
+      var kw = f.kw.map(function(k){ return "<span>" + esc(k) + "</span>"; }).join("");
+      return '<article class="feed-card"><h4><span class="dot-ic"></span>' + esc(f.name) + '</h4><p>' + esc(f.memo) + '</p><div class="kw">' + kw + '</div></article>';
+    }).join("");
+    body.innerHTML =
+      '<section class="panel-card"><h3>情報フィード</h3>' +
+      '<p class="desc">音楽・ポケモン・医学・心理学・AI・ITなど、主の関心に合わせた12チャンネルです。各チャンネルの話題はタイムラインでも共有できます。</p></section>' +
+      '<div class="feed-grid">' + cards + '</div>';
+  }
+
+  function renderMembers(){
+    var body = document.getElementById("tabBody");
+    if(!body || !session) return;
+    var isOwner = session.role === "owner";
+    var members = [
+      { name:"れお", role:"オーナー（主）", av:"reo", badge:"主" },
+      { name:"長谷部", role:"管理人・独り言担当", av:"hasebe", badge:"管理人" },
+      { name:"りょーくん", role:"メンバー", av:"ryo", badge:"メンバー" }
+    ];
+    var rows = members.map(function(m){
+      return '<div class="member-row"><span class="avatar av-' + m.av + '">' + initial(m.name) + '</span>' +
+        '<div class="minfo"><div class="mname">' + esc(m.name) + '</div><div class="mrole">' + esc(m.role) + '</div></div>' +
+        '<span class="role-badge">' + esc(m.badge) + '</span></div>';
+    }).join("");
+    var inviteHTML = "";
+    if(isOwner){
+      inviteHTML =
+      '<section class="panel-card"><h3>招待コード（主のみ）</h3>' +
+      '<p class="desc">招待したい相手には、新しいコードを発行して渡してください。相手は公開リンクを開き、認証画面でコードと名前を入力すれば参加できます。固定メンバーのコードはページ内に保存されていないため、ここには表示されません（長谷部から別途お渡ししたコードを使ってください）。</p>' +
+      '<div class="code-box"><div class="code-view" id="newCodeView">新しいコードを発行できます</div>' +
+      '<button class="btn" id="issueBtn" type="button">コードを発行</button></div>' +
+      '<p class="desc" style="margin-top:10px">発行したコードは、このページを開いている間に限り有効です。表示されたコードは一度だけ見られますので、その場で相手に渡してください。</p></section>';
+    } else {
+      inviteHTML =
+      '<section class="panel-card"><h3>招待について</h3>' +
+      '<p class="desc">新しいメンバーの招待は、主（オーナー）だけが行えます。招待したい人がいる場合は、主にお声がけください。</p></section>';
+    }
+    body.innerHTML =
+      '<section class="panel-card"><h3>メンバー</h3>' +
+      '<p class="desc">はせったーは招待制です。現在のメンバーは3人です。</p>' + rows + '</section>' +
+      inviteHTML +
+      '<section class="panel-card"><h3>認証とセキュリティ</h3>' +
+      '<ul class="security-list">' +
+        '<li><strong>未認証では認証画面しか表示されません。</strong>タイムライン・メンバー・フィードは、認証が済むまで画面に描画されません。</li>' +
+        '<li><strong>招待コードがない人は入れません。</strong>コードは主だけが渡せます。照合はハッシュ化した値で行い、コードそのものはページの中に書かれていません。</li>' +
+        '<li><strong>一度認証すると、この端末では次回から自動で入れます。</strong>認証状態はこの端末・ブラウザの中にだけ保存されます。共有の端末では、使い終わったら「ログアウト」してください。</li>' +
+        '<li><strong>投稿はFirebaseに保存され、共有されます。</strong>主とりょーくんの端末で同じタイムラインが見え、ページを閉じても投稿は消えません。</li>' +
+      '</ul></section>';
+    var issue = document.getElementById("issueBtn");
+    if(issue){
+      issue.addEventListener("click", function(){
+        var alpha = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+        var arr = new Uint32Array(12); crypto.getRandomValues(arr);
+        var parts = [];
+        for(var g=0; g<3; g++){
+          var seg = "";
+          for(var k=0;k<4;k++){ seg += alpha[arr[g*4+k] % alpha.length]; }
+          parts.push(seg);
+        }
+        var code = parts.join("-");
+        hashCode(code).then(function(h){
+          CODE_HASHES[h] = { role:"guest", fixedName:null, handle:null };
+          document.getElementById("newCodeView").textContent = code;
+          copyText(code);
+          toast("新しい招待コードを発行しました");
+        });
+      });
+    }
+  }
+
+  function copyText(text){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ toast("コピーしました：" + text); }, function(){ toast("コード：" + text); });
+    } else { toast("コード：" + text); }
+  }
+
+  /* ===== 自動ログイン（保存済みセッションがあればコード入力なしで入る） ===== */
+  (function autoLogin(){
+    var saved = lsGet(LS_SESSION);
+    var savedAuth = lsGet(LS_AUTH);
+    if(saved && saved.name && saved.role && savedAuth && savedAuth.refreshToken){
+      authScreen.style.display = "none";
+      startSession({ name:saved.name, handle:saved.handle || handleFor(saved.name), role:saved.role }, true);
+    }
+  })();
+})();
+</script>
+
+</body>
+</html>
